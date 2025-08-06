@@ -1,0 +1,18 @@
+{
+  "users": [
+    {
+      "id": "9b5267c9-6154-4db1-89a8-03df258a5479",
+      "name": "lop",
+      "email": "lop@g.fr",
+      "passwordHash": "$2b$10$HZ08SyhinccnWD3rVPTBZeYf7eYBugabaiwnvJOD7fFfHn1P81QDm",
+      "role": "admin"
+    },
+    {
+      "id": "cc62e778-3399-441f-9ecb-d4af444b694a",
+      "name": "pol",
+      "email": "pol@p.fr",
+      "passwordHash": "$2b$10$eLZSHa.I.I.ljhC6GOMk9u/xTsh4P6PG7hZawMWPaVIyCO32ODJUm",
+      "role": "admin"
+    }
+  ]
+}
