@@ -1,14 +1,16 @@
 <script lang="ts">
-  // Imports des composants et des icônes
-  import { User, Heart, ShoppingBag, Search } from 'lucide-svelte';
+  import { User, Heart, ShoppingBag, Search, Menu, X } from 'lucide-svelte';
   import MegaMenu from './MegaMenu.svelte';
   import CartPreview from './CartPreview.svelte';
   import { authStore } from '$lib/stores/auth';
-  
-  // Import du store pour le panier
   import { cart } from '$lib/stores/cart';
+  import { fly } from 'svelte/transition';
 
-  // --- Données pour les méga menus (mises à jour avec les bons liens) ---
+  // --- NOUVELLE VARIABLE D'ÉTAT ---
+  // Pour contrôler l'ouverture et la fermeture du menu mobile
+  let isMobileMenuOpen = false;
+
+  // Données du méga menu (inchangées)
   const navigationData = {
     nouveautes: {
       columns: [
@@ -95,7 +97,7 @@
     sport: {
       columns: [
         { title: 'Par sport', links: [
-            { text: 'Tout voir', href: '/sport' },
+            { text: 'Tout voir', href: '/sport' }, 
             { text: 'Running', href: '/sport?type=running' }, 
             { text: 'Training & Salle', href: '/sport?type=training-salle' }, 
             { text: 'Yoga & Pilates', href: '/sport?type=yoga-pilates' }
@@ -111,7 +113,6 @@
     }
   };
 
-  // --- Logique du Header ---
   let activeMenu: keyof typeof navigationData | null = null;
   let isCartPreviewVisible = false;
 
@@ -119,62 +120,66 @@
     activeMenu = key as keyof typeof navigationData;
   }
 
+  function closeMobileMenu() {
+    isMobileMenuOpen = false;
+  }
+
   $: itemCount = $cart.reduce((sum, item) => sum + item.quantity, 0);
 </script>
 
+<!-- svelte-ignore a11y-no-static-element-interactions -->
 <header
-  role="navigation"
   class="relative z-50"
   on:mouseleave={() => {
     activeMenu = null;
     isCartPreviewVisible = false;
   }}
-  on:focusout={() => {
-    activeMenu = null;
-  }}
 >
   <div class="bg-[#2d2d2d] text-white">
-    <div class="container mx-auto px-4 flex items-center h-16">
-      <a href="/" class="text-3xl font-bold tracking-tighter w-48">TRENDY.</a>
+    <div class="container mx-auto px-4 flex items-center justify-between h-16">
+      <a href="/" class="text-3xl font-bold tracking-tighter shrink-0">TRENDY.</a>
 
-      <div class="flex-grow flex items-center justify-between">
+      <div class="hidden lg:flex flex-grow justify-center px-8">
         <div class="relative w-full max-w-lg">
           <input type="text" placeholder="Rechercher des articles et des marques" class="w-full h-10 px-4 rounded-full text-gray-800 focus:outline-none" />
           <button class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500">
             <Search size={20} />
           </button>
         </div>
+      </div>
 
-        <div class="flex items-center space-x-6">
-          <a href={$authStore ? '/compte' : '/connexion'} aria-label="Mon compte">
-            <User size={24} />
-          </a>
+      <div class="flex items-center space-x-4">
+        <div class="hidden md:flex items-center space-x-4">
+          <a href={$authStore ? '/compte' : '/connexion'} aria-label="Mon compte"><User size={24} /></a>
           <a href="/favoris" aria-label="Articles sauvegardés"><Heart size={24} /></a>
-          
-          <div 
-            role="group"
-            class="relative" 
-            on:mouseenter={() => (isCartPreviewVisible = true)}
-          >
+          <div role="group" class="relative" on:mouseenter={() => (isCartPreviewVisible = true)}>
             <a href="/panier" aria-label="Panier" class="relative block">
               <ShoppingBag size={24}/>
               {#if itemCount > 0}
-                <span class="absolute -top-2 -right-2 w-5 h-5 bg-red-600 text-white text-xs rounded-full flex items-center justify-center animate-pulse">
-                  {itemCount}
-                </span>
+                <span class="absolute -top-2 -right-2 w-5 h-5 bg-red-600 text-white text-xs rounded-full flex items-center justify-center animate-pulse">{itemCount}</span>
               {/if}
             </a>
-
             {#if isCartPreviewVisible}
               <CartPreview />
             {/if}
           </div>
         </div>
+        
+        <a href="/panier" class="relative md:hidden" aria-label="Panier">
+            <ShoppingBag size={24}/>
+             {#if itemCount > 0}
+                <span class="absolute -top-2 -right-2 w-5 h-5 bg-red-600 text-white text-xs rounded-full flex items-center justify-center">{itemCount}</span>
+              {/if}
+        </a>
+
+        <button on:click={() => (isMobileMenuOpen = true)} class="md:hidden" aria-label="Ouvrir le menu">
+          <Menu size={28} />
+        </button>
       </div>
     </div>
   </div>
 
-  <div class="bg-gray-700 text-gray-200">
+  <div class="hidden md:block bg-gray-700 text-gray-200">
     <div class="container mx-auto px-4 flex justify-between items-center h-12">
       <nav class="flex h-full">
         {#each Object.keys(navigationData) as key (key)}
@@ -199,10 +204,33 @@
   {#if activeMenu && navigationData[activeMenu]}
     <MegaMenu menuData={navigationData[activeMenu]} />
   {/if}
-</header>
 
-<style>
-  :global(body) {
-    padding-top: 0;
-  }
-</style>
+  {#if isMobileMenuOpen}
+    <div class="fixed inset-0 bg-white z-50 flex flex-col" transition:fly={{ x: '100%', duration: 300 }}>
+        <div class="flex items-center justify-between p-4 border-b">
+            <a href="/" on:click={closeMobileMenu} class="text-2xl font-bold tracking-tighter">TRENDY.</a>
+            <button on:click={closeMobileMenu} aria-label="Fermer le menu">
+                <X size={28} />
+            </button>
+        </div>
+
+        <nav class="flex-grow p-4 space-y-4 overflow-y-auto">
+            {#each Object.keys(navigationData) as key (key)}
+                <a href="/{key}" on:click={closeMobileMenu} class="block text-lg font-semibold p-2 rounded hover:bg-gray-100">{key.toUpperCase()}</a>
+            {/each}
+            <a href="/promos" on:click={closeMobileMenu} class="block text-lg font-semibold p-2 rounded bg-red-50 text-red-600">PROMOS</a>
+        </nav>
+
+        <div class="p-4 border-t flex items-center space-x-4">
+            <a href={$authStore ? '/compte' : '/connexion'} on:click={closeMobileMenu} class="flex items-center space-x-2 text-gray-700">
+                <User />
+                <span>Mon Compte</span>
+            </a>
+            <a href="/favoris" on:click={closeMobileMenu} class="flex items-center space-x-2 text-gray-700">
+                <Heart />
+                <span>Favoris</span>
+            </a>
+        </div>
+    </div>
+  {/if}
+</header>
